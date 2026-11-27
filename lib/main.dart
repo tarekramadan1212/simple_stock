@@ -1,23 +1,21 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'core/di/injection_container.dart' as di;
-import 'core/theme/app_theme.dart';
-import 'features/auth_license/presentation/bloc/auth_bloc.dart';
-import 'features/auth_license/presentation/pages/license_key_page.dart';
-import 'features/inventory/presentation/bloc/inventory_cubit.dart';
-import 'features/invoicing/presentation/bloc/invoice_cubit.dart';
-import 'features/profile_reports/presentation/bloc/reports_cubit.dart';
-import 'firebase_options.dart';
+import 'package:simple_stock/core/di/injection_container.dart' as di;
+import 'package:simple_stock/core/theme/app_theme.dart';
+import 'package:simple_stock/features/auth_license/presentation/bloc/auth_bloc.dart';
+import 'package:simple_stock/features/auth_license/presentation/bloc/auth_event.dart';
+import 'package:simple_stock/features/auth_license/presentation/pages/splash_page.dart';
+import 'package:simple_stock/features/inventory/presentation/bloc/inventory_cubit.dart';
+import 'package:simple_stock/features/invoicing/presentation/bloc/invoice_cubit.dart';
+import 'package:simple_stock/features/profile_reports/presentation/bloc/reports_cubit.dart';
+import 'package:simple_stock/firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-
   await di.init();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
 
   runApp(const SimpleStockApp());
 }
@@ -30,23 +28,17 @@ class SimpleStockApp extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider<AuthBloc>(
-          create: (_) => di.sl<AuthBloc>(),
+          create: (_) => di.sl<AuthBloc>()..add(CheckAuthStatusEvent()),
         ),
-        BlocProvider<InventoryCubit>(
-          create: (_) => di.sl<InventoryCubit>(),
-        ),
-        BlocProvider<InvoiceCubit>(
-          create: (_) => di.sl<InvoiceCubit>(),
-        ),
-        BlocProvider<ReportsCubit>(
-          create: (_) => di.sl<ReportsCubit>(),
-        ),
+        BlocProvider<InventoryCubit>(create: (_) => di.sl<InventoryCubit>()),
+        BlocProvider<InvoiceCubit>(create: (_) => di.sl<InvoiceCubit>()),
+        BlocProvider<ReportsCubit>(create: (_) => di.sl<ReportsCubit>()),
       ],
       child: MaterialApp(
         title: 'Simple Stock',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
-        home: const LicenseKeyPage(),
+        home: const SplashPage(),
       ),
     );
   }

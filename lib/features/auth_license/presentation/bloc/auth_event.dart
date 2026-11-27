@@ -7,6 +7,8 @@ abstract class AuthEvent extends Equatable {
   List<Object?> get props => [];
 }
 
+class CheckAuthStatusEvent extends AuthEvent {}
+
 class ValidateLicenseSubmitted extends AuthEvent {
   final String licenseKey;
 

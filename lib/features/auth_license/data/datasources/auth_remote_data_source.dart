@@ -8,16 +8,17 @@ abstract class AuthRemoteDataSource {
   Future<LicenseInfoModel> validateLicense(String licenseKey);
   Future<ShopProfileModel> saveShopProfile(ShopProfileModel profileModel, String password);
   Future<ShopProfileModel> loginWithEmailPassword(String email, String password);
+  Future<ShopProfileModel?> getCurrentShopProfile();
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final FirebaseFirestore firestore;
   final FirebaseAuth firebaseAuth;
-
   AuthRemoteDataSourceImpl({
     required this.firestore,
     required this.firebaseAuth,
   });
+
 
   @override
   Future<LicenseInfoModel> validateLicense(String licenseKey) async {
@@ -117,6 +118,33 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       return ShopProfileModel.fromJson(docSnap.data()!);
     } on FirebaseAuthException catch (e) {
       throw AuthException(e.message ?? 'Authentication error');
+    } on FirebaseException catch (e) {
+      throw ServerException(e.message ?? 'Database error');
+    } catch (e) {
+      throw ServerException(e.toString());
+    }
+  }
+
+  @override
+  Future<ShopProfileModel?> getCurrentShopProfile() async {
+    try {
+      final user = firebaseAuth.currentUser;
+      if (user == null) {
+        return null;
+      }
+
+      final docSnap = await firestore
+          .collection('shops')
+          .doc(user.uid)
+          .collection('profile')
+          .doc('details')
+          .get();
+
+      if (!docSnap.exists || docSnap.data() == null) {
+        return null;
+      }
+
+      return ShopProfileModel.fromJson(docSnap.data()!);
     } on FirebaseException catch (e) {
       throw ServerException(e.message ?? 'Database error');
     } catch (e) {

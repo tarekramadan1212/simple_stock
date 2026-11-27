@@ -1,0 +1,4 @@
+- `[ ]` Refactor `SplashPage` to `StatelessWidget` and update `main.dart`
+- `[ ]` Refactor `HomePage` to `StatelessWidget`
+- `[ ]` Refactor `ShopProfileReportsPage` to `StatelessWidget` using `ReportsCubit` state
+- `[ ]` Verify build and run tests (`flutter test`)

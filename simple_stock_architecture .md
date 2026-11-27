@@ -245,10 +245,11 @@ lib/
 ### 6.2 Stock Purchasing Flow
 1. User searches/selects existing item OR types a new item name.
 2. User searches/selects existing supplier party OR inputs a new party.
-3. User enters quantity and unit cost price.
+3. User enters quantity, and unit cost price.
 4. **Transaction Logic**:
    - Save purchase log under `/shops/{tenantId}/purchases`.
    - Update/Create item stock quantity: `newQuantity = oldQuantity + enteredQuantity`.
+5. when creating a new item there should be a text field so the user can enter Tax percentage on this item(by default will be 10%),
 
 ### 6.3 Stock Search Flow
 1. Simple search bar filtering items by `itemName`.
@@ -258,7 +259,7 @@ lib/
    - **Cost Price**
 
 ### 6.4 Invoicing & Digital Distribution Flow
-1. User selects items from inventory, inputs selling price, quantity, and optional warranty.
+1. User selects items from inventory, inputs selling price, tax percentage which is retrieved from the sold item data (user will enter the tax when creating a new item), quantity, and optional warranty.
 2. Option to add Customer Phone Number & Party Name (for B2B / Tax Invoices).
 3. Tap **Generate & Share Invoice**:
    - Deducts sold quantities from `/shops/{tenantId}/stock_items`.
@@ -272,8 +273,23 @@ lib/
 3. **Purchase Summary Report**: Total spending on stock purchases within date range filters.
 
 ---
+## 7. Widget & State Boundaries (BLoC)
 
-## 7. Mandatory AI Coding Instructions & Rules
+### Default Rule
+- **All screens, pages, and components MUST extend `StatelessWidget` by default**.
+- Use `const` constructors on all `StatelessWidget` classes wherever possible.
+- Business state, loading/error states, and API data MUST live in a `Bloc` or `Cubit`—never in widget fields or `setState()`.
+- Use `BlocBuilder`, `BlocListener`, or `BlocConsumer` inside a `StatelessWidget` to react to state changes.
+
+### Strict Exceptions for `StatefulWidget`
+A widget may ONLY extend `StatefulWidget` if it directly manages **ephemeral UI-only state** that does not belong in a BLoC:
+1. **Controllers requiring disposal:** `TextEditingController`, `AnimationController`, `ScrollController`, `TabController`, or `PageController`.
+2. **Lifecycle hooks:** Requiring `initState()` or `dispose()` for local UI setup/cleanup (never for firing initial BLoC events—trigger those via `..add(InitialEvent())` inside `BlocProvider.create`).
+3. **Isolated micro-interactions:** Local UI state like a password visibility toggle or expansion tile state that no other widget or BLoC needs to know about.
+
+---
+
+## 8. Mandatory AI Coding Instructions & Rules
 
 Any AI agent interacting with this codebase **must strictly follow these guidelines**:
 

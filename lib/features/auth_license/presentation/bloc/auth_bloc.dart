@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/usecases/usecase.dart';
 import '../../domain/entities/shop_profile.dart';
+import '../../domain/usecases/check_auth_status.dart';
 import '../../domain/usecases/login_with_email_password.dart';
 import '../../domain/usecases/save_shop_profile.dart';
 import '../../domain/usecases/validate_license.dart';
@@ -10,15 +12,36 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final ValidateLicense validateLicense;
   final SaveShopProfile saveShopProfile;
   final LoginWithEmailPassword loginWithEmailPassword;
+  final CheckAuthStatus checkAuthStatus;
 
   AuthBloc({
     required this.validateLicense,
     required this.saveShopProfile,
     required this.loginWithEmailPassword,
+    required this.checkAuthStatus,
   }) : super(AuthInitial()) {
+    on<CheckAuthStatusEvent>(_onCheckAuthStatus);
     on<ValidateLicenseSubmitted>(_onValidateLicenseSubmitted);
     on<RegisterShopSubmitted>(_onRegisterShopSubmitted);
     on<LoginSubmitted>(_onLoginSubmitted);
+  }
+
+  Future<void> _onCheckAuthStatus(
+    CheckAuthStatusEvent event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(AuthLoading());
+    final result = await checkAuthStatus(NoParams());
+    result.fold(
+      (failure) => emit(UnauthenticatedState()),
+      (shopProfile) {
+        if (shopProfile != null) {
+          emit(AuthenticatedState(shopProfile));
+        } else {
+          emit(UnauthenticatedState());
+        }
+      },
+    );
   }
 
   Future<void> _onValidateLicenseSubmitted(

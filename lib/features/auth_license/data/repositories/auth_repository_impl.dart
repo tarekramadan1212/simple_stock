@@ -70,4 +70,18 @@ class AuthRepositoryImpl implements AuthRepository {
       return Left(ServerFailure(e.toString()));
     }
   }
+
+  @override
+  Future<Either<Failure, ShopProfile?>> getActiveSession() async {
+    try {
+      final ShopProfile? profile = await remoteDataSource.getCurrentShopProfile();
+      return Right<Failure, ShopProfile?>(profile);
+    } on AuthException catch (e) {
+      return Left(AuthFailure(e.message));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
 }

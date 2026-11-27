@@ -13,6 +13,8 @@ class AuthInitial extends AuthState {}
 
 class AuthLoading extends AuthState {}
 
+class UnauthenticatedState extends AuthState {}
+
 class LicenseUnusedState extends AuthState {
   final LicenseInfo licenseInfo;
 

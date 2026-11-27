@@ -1,23 +1,42 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:get_it/get_it.dart';
+import 'package:simple_stock/features/auth_license/data/datasources/auth_remote_data_source.dart';
+import 'package:simple_stock/features/auth_license/data/repositories/auth_repository_impl.dart';
+import 'package:simple_stock/features/auth_license/domain/repositories/auth_repository.dart';
+import 'package:simple_stock/features/auth_license/domain/usecases/check_auth_status.dart';
+import 'package:simple_stock/features/auth_license/domain/usecases/login_with_email_password.dart';
+import 'package:simple_stock/features/auth_license/domain/usecases/save_shop_profile.dart';
+import 'package:simple_stock/features/auth_license/domain/usecases/validate_license.dart';
+import 'package:simple_stock/features/auth_license/presentation/bloc/auth_bloc.dart';
 
-import '../../features/auth_license/data/datasources/auth_remote_data_source.dart';
-import '../../features/auth_license/data/repositories/auth_repository_impl.dart';
-import '../../features/auth_license/domain/repositories/auth_repository.dart';
-import '../../features/auth_license/domain/usecases/login_with_email_password.dart';
-import '../../features/auth_license/domain/usecases/save_shop_profile.dart';
-import '../../features/auth_license/domain/usecases/validate_license.dart';
-import '../../features/auth_license/presentation/bloc/auth_bloc.dart';
-import '../../features/inventory/presentation/bloc/inventory_cubit.dart';
-import '../../features/invoicing/presentation/bloc/invoice_cubit.dart';
-import '../../features/profile_reports/data/datasources/reports_remote_data_source.dart';
-import '../../features/profile_reports/data/repositories/reports_repository_impl.dart';
-import '../../features/profile_reports/domain/repositories/reports_repository.dart';
-import '../../features/profile_reports/domain/usecases/get_purchase_summary.dart';
-import '../../features/profile_reports/domain/usecases/get_sales_summary.dart';
-import '../../features/profile_reports/domain/usecases/get_shop_profile.dart';
-import '../../features/profile_reports/presentation/bloc/reports_cubit.dart';
+import 'package:simple_stock/features/inventory/data/datasources/inventory_remote_data_source.dart';
+import 'package:simple_stock/features/inventory/data/repositories/inventory_repository_impl.dart';
+import 'package:simple_stock/features/inventory/domain/repositories/inventory_repository.dart';
+import 'package:simple_stock/features/inventory/domain/usecases/add_or_update_stock_item.dart';
+import 'package:simple_stock/features/inventory/domain/usecases/add_purchase_order.dart';
+import 'package:simple_stock/features/inventory/domain/usecases/get_parties.dart';
+import 'package:simple_stock/features/inventory/domain/usecases/get_stock_items.dart';
+import 'package:simple_stock/features/inventory/presentation/bloc/inventory_cubit.dart';
+
+import 'package:simple_stock/features/invoicing/data/datasources/invoice_remote_data_source.dart';
+import 'package:simple_stock/features/invoicing/data/repositories/invoice_repository_impl.dart';
+import 'package:simple_stock/features/invoicing/domain/repositories/invoice_repository.dart';
+import 'package:simple_stock/features/invoicing/domain/usecases/create_invoice.dart';
+import 'package:simple_stock/features/invoicing/domain/usecases/get_invoices.dart';
+import 'package:simple_stock/features/invoicing/presentation/bloc/invoice_cubit.dart';
+
+import 'package:simple_stock/features/profile_reports/data/datasources/reports_remote_data_source.dart';
+import 'package:simple_stock/features/profile_reports/data/repositories/reports_repository_impl.dart';
+import 'package:simple_stock/features/profile_reports/domain/repositories/reports_repository.dart';
+import 'package:simple_stock/features/profile_reports/domain/usecases/get_purchase_summary.dart';
+import 'package:simple_stock/features/profile_reports/domain/usecases/get_sales_summary.dart';
+import 'package:simple_stock/features/profile_reports/domain/usecases/get_shop_profile.dart';
+import 'package:simple_stock/features/profile_reports/presentation/bloc/reports_cubit.dart';
+
+import '../../features/invoicing/domain/usecases/upload_invoice.dart';
+import '../utils/pdf_generator.dart';
 
 final sl = GetIt.instance;
 
@@ -29,6 +48,9 @@ Future<void> init() async {
   if (!sl.isRegistered<FirebaseAuth>()) {
     sl.registerLazySingleton(() => FirebaseAuth.instance);
   }
+  if (!sl.isRegistered<FirebaseStorage>()) {
+    sl.registerLazySingleton(() => FirebaseStorage.instance);
+  }
 
   // Features - Auth / License
   // Bloc
@@ -38,11 +60,15 @@ Future<void> init() async {
         validateLicense: sl(),
         saveShopProfile: sl(),
         loginWithEmailPassword: sl(),
+        checkAuthStatus: sl(),
       ),
     );
   }
 
   // Use cases
+  if (!sl.isRegistered<CheckAuthStatus>()) {
+    sl.registerLazySingleton(() => CheckAuthStatus(sl()));
+  }
   if (!sl.isRegistered<ValidateLicense>()) {
     sl.registerLazySingleton(() => ValidateLicense(sl()));
   }
@@ -67,6 +93,47 @@ Future<void> init() async {
         firestore: sl(),
         firebaseAuth: sl(),
       ),
+    );
+  }
+
+  // Features - Inventory
+  // Cubit
+  if (!sl.isRegistered<InventoryCubit>()) {
+    sl.registerFactory(
+      () => InventoryCubit(
+        getStockItems: sl(),
+        addOrUpdateStockItem: sl(),
+        getParties: sl(),
+        addPurchaseOrder: sl(),
+      ),
+    );
+  }
+
+  // Use cases
+  if (!sl.isRegistered<GetStockItems>()) {
+    sl.registerLazySingleton(() => GetStockItems(sl()));
+  }
+  if (!sl.isRegistered<AddOrUpdateStockItem>()) {
+    sl.registerLazySingleton(() => AddOrUpdateStockItem(sl()));
+  }
+  if (!sl.isRegistered<GetParties>()) {
+    sl.registerLazySingleton(() => GetParties(sl()));
+  }
+  if (!sl.isRegistered<AddPurchaseOrder>()) {
+    sl.registerLazySingleton(() => AddPurchaseOrder(sl()));
+  }
+
+  // Repository
+  if (!sl.isRegistered<InventoryRepository>()) {
+    sl.registerLazySingleton<InventoryRepository>(
+      () => InventoryRepositoryImpl(remoteDataSource: sl()),
+    );
+  }
+
+  // Data sources
+  if (!sl.isRegistered<InventoryRemoteDataSource>()) {
+    sl.registerLazySingleton<InventoryRemoteDataSource>(
+      () => InventoryRemoteDataSourceImpl(firestore: sl()),
     );
   }
 
@@ -107,11 +174,47 @@ Future<void> init() async {
     );
   }
 
-  // Features - Inventory, Invoicing Cubits
-  if (!sl.isRegistered<InventoryCubit>()) {
-    sl.registerFactory(() => InventoryCubit());
+  // Features - Invoicing
+
+  //Service
+
+  if (!sl.isRegistered<PdfGenerator>()) {
+    sl.registerLazySingleton(() => PdfGenerator());
   }
+  // Cubit
   if (!sl.isRegistered<InvoiceCubit>()) {
-    sl.registerFactory(() => InvoiceCubit());
+    sl.registerFactory(
+      () => InvoiceCubit(
+        createInvoice: sl(),
+        getInvoices: sl(),
+        uploadInvoice: sl(),
+        pdfGenerator: sl(),
+      ),
+    );
+  }
+
+  // Use cases
+  if (!sl.isRegistered<CreateInvoice>()) {
+    sl.registerLazySingleton(() => CreateInvoice(sl()));
+  }
+  if (!sl.isRegistered<GetInvoices>()) {
+    sl.registerLazySingleton(() => GetInvoices(sl()));
+  }
+  if (!sl.isRegistered<UploadInvoice>()) {
+    sl.registerLazySingleton(() => UploadInvoice(repository: sl()));
+  }
+
+  // Repository
+  if (!sl.isRegistered<InvoiceRepository>()) {
+    sl.registerLazySingleton<InvoiceRepository>(
+      () => InvoiceRepositoryImpl(remoteDataSource: sl()),
+    );
+  }
+
+  // Data sources
+  if (!sl.isRegistered<InvoiceRemoteDataSource>()) {
+    sl.registerLazySingleton<InvoiceRemoteDataSource>(
+      () => InvoiceRemoteDataSourceImpl(firestore: sl(), storage: sl()),
+    );
   }
 }

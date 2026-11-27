@@ -13,4 +13,5 @@ abstract class AuthRepository {
     required String email,
     required String password,
   });
+  Future<Either<Failure, ShopProfile?>> getActiveSession();
 }

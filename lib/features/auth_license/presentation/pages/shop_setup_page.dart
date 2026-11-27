@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/constants/app_colors.dart';
+import '../../../home/presentation/pages/home_page.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
@@ -8,10 +10,7 @@ import '../bloc/auth_state.dart';
 class ShopSetupPage extends StatefulWidget {
   final String licenseKey;
 
-  const ShopSetupPage({
-    super.key,
-    required this.licenseKey,
-  });
+  const ShopSetupPage({super.key, required this.licenseKey});
 
   @override
   State<ShopSetupPage> createState() => _ShopSetupPageState();
@@ -45,27 +44,25 @@ class _ShopSetupPageState extends State<ShopSetupPage> {
   void _onRegisterPressed() {
     if (_formKey.currentState?.validate() ?? false) {
       context.read<AuthBloc>().add(
-            RegisterShopSubmitted(
-              licenseKey: widget.licenseKey,
-              shopName: _shopNameController.text.trim(),
-              email: _emailController.text.trim(),
-              phoneNumber: _phoneController.text.trim(),
-              address: _addressController.text.trim(),
-              taxNumber: _taxNumberController.text.trim().isEmpty
-                  ? null
-                  : _taxNumberController.text.trim(),
-              password: _passwordController.text,
-            ),
-          );
+        RegisterShopSubmitted(
+          licenseKey: widget.licenseKey,
+          shopName: _shopNameController.text.trim(),
+          email: _emailController.text.trim(),
+          phoneNumber: _phoneController.text.trim(),
+          address: _addressController.text.trim(),
+          taxNumber: _taxNumberController.text.trim().isEmpty
+              ? null
+              : _taxNumberController.text.trim(),
+          password: _passwordController.text,
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Shop Setup'),
-      ),
+      appBar: AppBar(title: const Text('Shop Setup')),
       body: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is AuthenticatedState) {
@@ -77,7 +74,15 @@ class _ShopSetupPageState extends State<ShopSetupPage> {
                 backgroundColor: AppColors.accent,
               ),
             );
-            Navigator.popUntil(context, (route) => route.isFirst);
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => HomePage(
+                  tenantId: state.shopProfile.tenantId,
+                  shopName: state.shopProfile.shopName,
+                ),
+              ),
+            );
           } else if (state is AuthErrorState) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -109,9 +114,9 @@ class _ShopSetupPageState extends State<ShopSetupPage> {
                     Text(
                       'License Key: ${widget.licenseKey}',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 24),
                     TextFormField(
@@ -121,8 +126,9 @@ class _ShopSetupPageState extends State<ShopSetupPage> {
                         labelText: 'Shop Name',
                         prefixIcon: Icon(Icons.storefront),
                       ),
-                      validator: (v) =>
-                          v == null || v.trim().isEmpty ? 'Enter shop name' : null,
+                      validator: (v) => v == null || v.trim().isEmpty
+                          ? 'Enter shop name'
+                          : null,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
@@ -152,8 +158,9 @@ class _ShopSetupPageState extends State<ShopSetupPage> {
                         labelText: 'Phone Number',
                         prefixIcon: Icon(Icons.phone_outlined),
                       ),
-                      validator: (v) =>
-                          v == null || v.trim().isEmpty ? 'Enter phone number' : null,
+                      validator: (v) => v == null || v.trim().isEmpty
+                          ? 'Enter phone number'
+                          : null,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
@@ -163,8 +170,9 @@ class _ShopSetupPageState extends State<ShopSetupPage> {
                         labelText: 'Shop Address',
                         prefixIcon: Icon(Icons.location_on_outlined),
                       ),
-                      validator: (v) =>
-                          v == null || v.trim().isEmpty ? 'Enter shop address' : null,
+                      validator: (v) => v == null || v.trim().isEmpty
+                          ? 'Enter shop address'
+                          : null,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(

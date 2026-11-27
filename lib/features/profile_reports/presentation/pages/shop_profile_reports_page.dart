@@ -5,7 +5,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../bloc/reports_cubit.dart';
 import '../bloc/reports_state.dart';
 
-class ShopProfileReportsPage extends StatefulWidget {
+class ShopProfileReportsPage extends StatelessWidget {
   final String tenantId;
 
   const ShopProfileReportsPage({
@@ -13,35 +13,17 @@ class ShopProfileReportsPage extends StatefulWidget {
     required this.tenantId,
   });
 
-  @override
-  State<ShopProfileReportsPage> createState() => _ShopProfileReportsPageState();
-}
-
-class _ShopProfileReportsPageState extends State<ShopProfileReportsPage> {
-  DateTime? _startDate;
-  DateTime? _endDate;
-
-  @override
-  void initState() {
-    super.initState();
-    _fetchReports();
-  }
-
-  void _fetchReports() {
-    context.read<ReportsCubit>().loadReports(
-          widget.tenantId,
-          startDate: _startDate,
-          endDate: _endDate,
-        );
-  }
-
-  Future<void> _selectDateRange() async {
+  Future<void> _selectDateRange(
+    BuildContext context,
+    DateTime? currentStart,
+    DateTime? currentEnd,
+  ) async {
     final picked = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 365)),
-      initialDateRange: _startDate != null && _endDate != null
-          ? DateTimeRange(start: _startDate!, end: _endDate!)
+      initialDateRange: currentStart != null && currentEnd != null
+          ? DateTimeRange(start: currentStart, end: currentEnd)
           : null,
       builder: (context, child) {
         return Theme(
@@ -56,29 +38,25 @@ class _ShopProfileReportsPageState extends State<ShopProfileReportsPage> {
       },
     );
 
-    if (picked != null) {
-      setState(() {
-        _startDate = picked.start;
-        // set end date to end of day
-        _endDate = DateTime(
-          picked.end.year,
-          picked.end.month,
-          picked.end.day,
-          23,
-          59,
-          59,
-        );
-      });
-      _fetchReports();
+    if (picked != null && context.mounted) {
+      final endDate = DateTime(
+        picked.end.year,
+        picked.end.month,
+        picked.end.day,
+        23,
+        59,
+        59,
+      );
+      context.read<ReportsCubit>().loadReports(
+            tenantId,
+            startDate: picked.start,
+            endDate: endDate,
+          );
     }
   }
 
-  void _clearDateFilter() {
-    setState(() {
-      _startDate = null;
-      _endDate = null;
-    });
-    _fetchReports();
+  void _clearDateFilter(BuildContext context) {
+    context.read<ReportsCubit>().loadReports(tenantId);
   }
 
   @override
@@ -86,13 +64,21 @@ class _ShopProfileReportsPageState extends State<ShopProfileReportsPage> {
     final currencyFormatter = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
     final dateFormatter = DateFormat('MMM dd, yyyy');
 
+    // Trigger initial load if state is initial
+    final reportsState = context.read<ReportsCubit>().state;
+    if (reportsState is ReportsInitial) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        context.read<ReportsCubit>().loadReports(tenantId);
+      });
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Shop Profile & Reports'),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
-            onPressed: _fetchReports,
+            onPressed: () => context.read<ReportsCubit>().loadReports(tenantId),
           ),
         ],
       ),
@@ -122,7 +108,7 @@ class _ShopProfileReportsPageState extends State<ShopProfileReportsPage> {
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
-                      onPressed: _fetchReports,
+                      onPressed: () => context.read<ReportsCubit>().loadReports(tenantId),
                       child: const Text('Retry'),
                     ),
                   ],
@@ -131,13 +117,22 @@ class _ShopProfileReportsPageState extends State<ShopProfileReportsPage> {
             );
           }
 
+          DateTime? startDate;
+          DateTime? endDate;
+
           if (state is ReportsLoaded) {
+            startDate = state.startDate;
+            endDate = state.endDate;
             final profile = state.shopProfile;
             final sales = state.salesSummary;
             final purchase = state.purchaseSummary;
 
             return RefreshIndicator(
-              onRefresh: () async => _fetchReports(),
+              onRefresh: () async => context.read<ReportsCubit>().loadReports(
+                    tenantId,
+                    startDate: startDate,
+                    endDate: endDate,
+                  ),
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(16.0),
@@ -246,19 +241,19 @@ class _ShopProfileReportsPageState extends State<ShopProfileReportsPage> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
-                                _startDate != null && _endDate != null
-                                    ? '${dateFormatter.format(_startDate!)} - ${dateFormatter.format(_endDate!)}'
+                                startDate != null && endDate != null
+                                    ? '${dateFormatter.format(startDate)} - ${dateFormatter.format(endDate)}'
                                     : 'Filter Date Range (All Time)',
                                 style: Theme.of(context).textTheme.bodyMedium,
                               ),
                             ),
-                            if (_startDate != null)
+                            if (startDate != null)
                               IconButton(
                                 icon: const Icon(Icons.clear, size: 20),
-                                onPressed: _clearDateFilter,
+                                onPressed: () => _clearDateFilter(context),
                               ),
                             OutlinedButton.icon(
-                              onPressed: _selectDateRange,
+                              onPressed: () => _selectDateRange(context, startDate, endDate),
                               icon: const Icon(Icons.filter_list, size: 18),
                               label: const Text('Filter'),
                               style: OutlinedButton.styleFrom(
@@ -313,7 +308,12 @@ class _ShopProfileReportsPageState extends State<ShopProfileReportsPage> {
             );
           }
 
-          return const Center(child: Text('Press refresh to load reports.'));
+          return Center(
+            child: ElevatedButton(
+              onPressed: () => context.read<ReportsCubit>().loadReports(tenantId),
+              child: const Text('Load Reports'),
+            ),
+          );
         },
       ),
     );

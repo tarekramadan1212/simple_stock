@@ -22,7 +22,6 @@ class ShopProfileModel extends ShopProfile {
     } else {
       parsedCreatedAt = DateTime.now();
     }
-
     return ShopProfileModel(
       tenantId: json['tenantId'] as String? ?? '',
       licenseKey: json['licenseKey'] as String? ?? '',
@@ -32,6 +31,18 @@ class ShopProfileModel extends ShopProfile {
       address: json['address'] as String? ?? '',
       taxNumber: json['taxNumber'] as String?,
       createdAt: parsedCreatedAt,
+    );
+  }
+
+  factory ShopProfileModel.fromEntity(ShopProfile shopProfile) {
+    return ShopProfileModel(
+      tenantId: shopProfile.tenantId,
+      licenseKey: shopProfile.licenseKey,
+      shopName: shopProfile.shopName,
+      email: shopProfile.email,
+      phoneNumber: shopProfile.phoneNumber,
+      address: shopProfile.address,
+      createdAt: shopProfile.createdAt,
     );
   }
 

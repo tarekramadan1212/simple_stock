@@ -19,9 +19,11 @@ dependencies:
   cloud_firestore: ^5.0.0
   pdf: ^3.10.8
   printing: ^5.13.0
-  url_launcher: ^6.3.0
+  url_launcher: ^6.3.3
   equatable: ^2.0.5
   intl: ^0.19.0
+  intl_phone_field: ^3.2.0
+  firebase_storage: ^12.4.10
 
 dev_dependencies:
   flutter_test:
