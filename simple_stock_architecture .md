@@ -319,9 +319,9 @@ Any AI agent interacting with this codebase **must strictly follow these guideli
 -- **Goal:** getting and viewing the all parties in one page.
 -- **Affected Components:**  `lib/features/inventory/domain/usecase/get_parties.dart`.
 
-## 2. Show Parties Transactions and balance
--- **Goal:** getting and viewing the all parties balance transactions in one page where each transaction should show the amount,
-the traded item, the date and all related data.
--- **Affected Components:** `lib/features/inventory/domain/party.dart`, `lib/features/inventory/data/data_source`,
-and  `lib/features/inventory/presentation/pages/parties_page.dart`
+## 2. Show Sales in a selected Period
+-- **Goal:** viewing the invoices as items between 2 dates in a page where each invoice item should show the details of the invoice,
+and a search bar to filter invoices by item, phone number, and party.
+-- **Affected Components:** the "invoices" feature you will just implement a new functionality in the invoices feature and add it to 
+the home page with the name "sales" like parties and the other functionalities in the home page.
 

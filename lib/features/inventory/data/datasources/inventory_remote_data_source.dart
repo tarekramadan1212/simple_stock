@@ -113,7 +113,8 @@ class InventoryRemoteDataSourceImpl implements InventoryRemoteDataSource {
   }
 
   @override
-  Future<List<PartyModel>> getParties(String tenantId, {String? type}) async {
+  Future<List<PartyModel>> getParties(String tenantId, {String? type}) async
+  {
     try {
       final snap = await _partiesRef(tenantId).get();
       List<PartyModel> parties = snap.docs.map((doc) {
@@ -142,7 +143,8 @@ class InventoryRemoteDataSourceImpl implements InventoryRemoteDataSource {
   }
 
   @override
-  Future<PartyModel> addOrUpdateParty(String tenantId, PartyModel party) async {
+  Future<PartyModel> addOrUpdateParty(String tenantId, PartyModel party) async
+  {
     try {
       final docRef = party.id.isNotEmpty
           ? _partiesRef(tenantId).doc(party.id)

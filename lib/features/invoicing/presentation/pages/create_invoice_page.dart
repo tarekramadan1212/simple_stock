@@ -62,7 +62,6 @@ class _CreateInvoicePageState extends State<CreateInvoicePage> {
 
   double get _subtotal => _invoiceItems.fold(0.0, (sum, item) => sum + item.itemSubtotal);
   double get _totalTax => _invoiceItems.fold(0.0, (sum, item) => sum + item.itemTax);
-  double get _totalAmount => _subtotal + _totalTax;
 
   Future<void> _addItemHandler() async {
     final newItem = await showAddInvoiceItemDialog(
@@ -117,7 +116,7 @@ class _CreateInvoicePageState extends State<CreateInvoicePage> {
             : _partyTaxIdController.text.trim(),
         isTaxInvoice: _isTaxInvoice,
         items: List.from(_invoiceItems),
-        totalAmount: _totalAmount,
+        totalAmount: _subtotal,
         createdAt: now,
       );
 
@@ -237,7 +236,7 @@ class _CreateInvoicePageState extends State<CreateInvoicePage> {
                 InvoiceSummarySection(
                   subtotal: _subtotal,
                   totalTax: _totalTax,
-                  totalAmount: _totalAmount,
+                  totalAmount: _subtotal,
                 ),
                 const SizedBox(height: 24),
 

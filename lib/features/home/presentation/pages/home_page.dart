@@ -10,6 +10,7 @@ import '../../../inventory/presentation/pages/purchase_entry_page.dart';
 import '../../../inventory/presentation/pages/stock_search_page.dart';
 import '../../../inventory/presentation/pages/parties_page.dart';
 import '../../../invoicing/presentation/pages/create_invoice_page.dart';
+import '../../../invoicing/presentation/pages/sales_page.dart';
 import '../../../profile_reports/presentation/pages/shop_profile_reports_page.dart';
 
 class HomePage extends StatelessWidget {
@@ -236,6 +237,21 @@ class HomePage extends StatelessWidget {
                           context,
                           MaterialPageRoute(
                             builder: (context) => const CreateInvoicePage(),
+                          ),
+                        );
+                      },
+                    ),
+                    _buildDashboardTile(
+                      context,
+                      title: 'Sales',
+                      subtitle: 'View sales in selected period',
+                      icon: Icons.analytics_outlined,
+                      color: const Color(0xFF1B6535),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const SalesPage(),
                           ),
                         );
                       },

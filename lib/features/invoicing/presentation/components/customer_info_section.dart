@@ -66,6 +66,9 @@ class CustomerInfoSection extends StatelessWidget {
                 return null;
               },
             ),
+
+            //TODO: make Bahrain Code Default.
+
             const SizedBox(height: 12),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
