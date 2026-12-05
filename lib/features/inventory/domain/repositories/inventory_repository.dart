@@ -1,4 +1,5 @@
 import 'package:dartz/dartz.dart';
+
 import '../../../../core/errors/failures.dart';
 import '../entities/party.dart';
 import '../entities/purchase_order.dart';
@@ -20,10 +21,15 @@ abstract class InventoryRepository {
     String? type,
   });
 
+  Future<Either<Failure, List<PurchaseOrder>>> getPartyTransactions({
+    required String tenantId,
+    required String partyId,
+  });
+
+  Future<Either<Failure, Party>> addOrUpdateParty(String tenantId, Party party);
+
   Future<Either<Failure, PurchaseOrder>> addPurchaseOrder(
     String tenantId,
-    PurchaseOrder purchaseOrder, {
-    double? sellingPrice,
-    double? taxPercentage,
-  });
+    PurchaseOrder purchaseOrder,
+  );
 }

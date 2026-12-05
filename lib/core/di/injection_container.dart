@@ -17,7 +17,9 @@ import 'package:simple_stock/features/inventory/domain/repositories/inventory_re
 import 'package:simple_stock/features/inventory/domain/usecases/add_or_update_stock_item.dart';
 import 'package:simple_stock/features/inventory/domain/usecases/add_purchase_order.dart';
 import 'package:simple_stock/features/inventory/domain/usecases/get_parties.dart';
+import 'package:simple_stock/features/inventory/domain/usecases/get_party_transactions.dart';
 import 'package:simple_stock/features/inventory/domain/usecases/get_stock_items.dart';
+import 'package:simple_stock/features/inventory/domain/usecases/add_or_update_party.dart';
 import 'package:simple_stock/features/inventory/presentation/bloc/inventory_cubit.dart';
 
 import 'package:simple_stock/features/invoicing/data/datasources/invoice_remote_data_source.dart';
@@ -35,6 +37,7 @@ import 'package:simple_stock/features/profile_reports/domain/usecases/get_sales_
 import 'package:simple_stock/features/profile_reports/domain/usecases/get_shop_profile.dart';
 import 'package:simple_stock/features/profile_reports/presentation/bloc/reports_cubit.dart';
 
+import '../../features/auth_license/domain/usecases/get_current_user_id.dart';
 import '../../features/invoicing/domain/usecases/upload_invoice.dart';
 import '../utils/pdf_generator.dart';
 
@@ -79,6 +82,8 @@ Future<void> init() async {
     sl.registerLazySingleton(() => LoginWithEmailPassword(sl()));
   }
 
+  sl.registerLazySingleton<GetCurrentUserId>(() => GetCurrentUserId(repository: sl()));
+
   // Repository
   if (!sl.isRegistered<AuthRepository>()) {
     sl.registerLazySingleton<AuthRepository>(
@@ -104,7 +109,10 @@ Future<void> init() async {
         getStockItems: sl(),
         addOrUpdateStockItem: sl(),
         getParties: sl(),
+        addOrUpdateParty: sl(),
         addPurchaseOrder: sl(),
+        getPartyTransactions: sl(),
+        tenantId: sl(),
       ),
     );
   }
@@ -119,8 +127,14 @@ Future<void> init() async {
   if (!sl.isRegistered<GetParties>()) {
     sl.registerLazySingleton(() => GetParties(sl()));
   }
+  if (!sl.isRegistered<AddOrUpdateParty>()) {
+    sl.registerLazySingleton(() => AddOrUpdateParty(sl()));
+  }
   if (!sl.isRegistered<AddPurchaseOrder>()) {
     sl.registerLazySingleton(() => AddPurchaseOrder(sl()));
+  }
+  if (!sl.isRegistered<GetPartyTransactions>()) {
+    sl.registerLazySingleton(() => GetPartyTransactions(sl()));
   }
 
   // Repository
@@ -189,6 +203,7 @@ Future<void> init() async {
         getInvoices: sl(),
         uploadInvoice: sl(),
         pdfGenerator: sl(),
+        tenantId: sl(),
       ),
     );
   }

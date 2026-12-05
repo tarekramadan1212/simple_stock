@@ -26,7 +26,8 @@ class SplashPage extends StatelessWidget {
                 ),
               ),
             );
-          } else if (state is UnauthenticatedState || state is AuthErrorState) {
+          }
+          else if (state is UnauthenticatedState || state is AuthErrorState) {
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(

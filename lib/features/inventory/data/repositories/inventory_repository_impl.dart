@@ -8,6 +8,7 @@ import '../../domain/repositories/inventory_repository.dart';
 import '../datasources/inventory_remote_data_source.dart';
 import '../models/purchase_order_model.dart';
 import '../models/stock_item_model.dart';
+import '../models/party_model.dart';
 
 class InventoryRepositoryImpl implements InventoryRepository {
   final InventoryRemoteDataSource remoteDataSource;
@@ -18,7 +19,8 @@ class InventoryRepositoryImpl implements InventoryRepository {
   Future<Either<Failure, List<StockItem>>> getStockItems(
     String tenantId, {
     String? query,
-  }) async {
+  }) async
+  {
     try {
       final items = await remoteDataSource.getStockItems(tenantId, query: query);
       return Right(items);
@@ -33,7 +35,8 @@ class InventoryRepositoryImpl implements InventoryRepository {
   Future<Either<Failure, StockItem>> addOrUpdateStockItem(
     String tenantId,
     StockItem item,
-  ) async {
+  ) async
+  {
     try {
       final model = StockItemModel.fromEntity(item);
       final savedModel = await remoteDataSource.addOrUpdateStockItem(tenantId, model);
@@ -61,21 +64,50 @@ class InventoryRepositoryImpl implements InventoryRepository {
   }
 
   @override
+  Future<Either<Failure, Party>> addOrUpdateParty(
+    String tenantId,
+    Party party,
+  ) async {
+    try {
+      final model = PartyModel.fromEntity(party);
+      final savedParty = await remoteDataSource.addOrUpdateParty(tenantId, model);
+      return Right(savedParty);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
   Future<Either<Failure, PurchaseOrder>> addPurchaseOrder(
     String tenantId,
-    PurchaseOrder purchaseOrder, {
-    double? sellingPrice,
-        double? taxPercentage,
-  }) async {
+    PurchaseOrder purchaseOrder) async {
     try {
       final model = PurchaseOrderModel.fromEntity(purchaseOrder);
       final savedOrder = await remoteDataSource.addPurchaseOrder(
         tenantId,
         model,
-        sellingPrice: sellingPrice,
-        taxPercentage: taxPercentage,
       );
       return Right(savedOrder);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<PurchaseOrder>>> getPartyTransactions({
+    required String tenantId,
+    required String partyId,
+  }) async {
+    try {
+      final transactions = await remoteDataSource.getPartyTransactions(
+        tenantId: tenantId,
+        partyId: partyId,
+      );
+      return Right(transactions);
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     } catch (e) {

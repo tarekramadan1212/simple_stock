@@ -8,18 +8,14 @@ import '../repositories/inventory_repository.dart';
 class AddPurchaseOrderParams extends Equatable {
   final String tenantId;
   final PurchaseOrder purchaseOrder;
-  final double? sellingPrice;
-  final double? taxPercentage;
 
   const AddPurchaseOrderParams({
     required this.tenantId,
     required this.purchaseOrder,
-    this.sellingPrice,
-    this.taxPercentage,
   });
 
   @override
-  List<Object?> get props => [tenantId, purchaseOrder, sellingPrice, taxPercentage];
+  List<Object?> get props => [tenantId, purchaseOrder];
 }
 
 class AddPurchaseOrder implements UseCase<PurchaseOrder, AddPurchaseOrderParams> {
@@ -32,8 +28,6 @@ class AddPurchaseOrder implements UseCase<PurchaseOrder, AddPurchaseOrderParams>
     return await repository.addPurchaseOrder(
       params.tenantId,
       params.purchaseOrder,
-      sellingPrice: params.sellingPrice,
-      taxPercentage: params.taxPercentage,
     );
   }
 }

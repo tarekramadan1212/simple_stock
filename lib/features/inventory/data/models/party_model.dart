@@ -4,9 +4,10 @@ class PartyModel extends Party {
   const PartyModel({
     required super.id,
     required super.name,
-    required super.phone,
+    super.phone,
     required super.type,
     super.address,
+    super.balance,
   });
 
   factory PartyModel.fromJson(Map<String, dynamic> json, [String? docId]) {
@@ -16,6 +17,7 @@ class PartyModel extends Party {
       phone: json['phone'] as String? ?? '',
       type: json['type'] as String? ?? 'SUPPLIER',
       address: json['address'] as String?,
+      balance: json['balance'] as double?,
     );
   }
 
@@ -26,6 +28,7 @@ class PartyModel extends Party {
       phone: entity.phone,
       type: entity.type,
       address: entity.address,
+      balance: entity.balance,
     );
   }
 
@@ -36,6 +39,7 @@ class PartyModel extends Party {
       'phone': phone,
       'type': type,
       'address': address,
+      'balance': balance,
     };
   }
 }

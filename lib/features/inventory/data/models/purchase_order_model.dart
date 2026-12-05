@@ -8,10 +8,15 @@ class PurchaseOrderModel extends PurchaseOrder {
     required super.partyName,
     required super.itemId,
     required super.itemName,
+    required super.category,
+    required super.brand,
     required super.quantity,
     required super.unitCostPrice,
     required super.totalAmount,
     required super.purchaseDate,
+    super.sellingPrice,
+    super.taxPercentage,
+    super.phone,
   });
 
   factory PurchaseOrderModel.fromJson(Map<String, dynamic> json, [String? docId]) {
@@ -30,10 +35,15 @@ class PurchaseOrderModel extends PurchaseOrder {
       partyName: json['partyName'] as String? ?? '',
       itemId: json['itemId'] as String? ?? '',
       itemName: json['itemName'] as String? ?? '',
+      category: json['category'] as String? ?? 'None',
+      brand: json['brand'] as String? ?? 'None',
       quantity: (json['quantity'] as num?)?.toInt() ?? 0,
       unitCostPrice: (json['unitCostPrice'] as num?)?.toDouble() ?? 0.0,
       totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? 0.0,
       purchaseDate: parsedDate,
+      sellingPrice: (json['sellingPrice'] as num?)?.toDouble() ?? 0.0,
+      taxPercentage: (json['taxPercentage'] as num?)?.toDouble() ?? 0.0,
+      phone: json['phone'] as String?,
     );
   }
 
@@ -44,10 +54,15 @@ class PurchaseOrderModel extends PurchaseOrder {
       partyName: entity.partyName,
       itemId: entity.itemId,
       itemName: entity.itemName,
+      category: entity.category,
+      brand: entity.brand,
       quantity: entity.quantity,
       unitCostPrice: entity.unitCostPrice,
       totalAmount: entity.totalAmount,
       purchaseDate: entity.purchaseDate,
+      sellingPrice: entity.sellingPrice,
+      taxPercentage: entity.taxPercentage,
+      phone: entity.phone,
     );
   }
 
@@ -58,10 +73,15 @@ class PurchaseOrderModel extends PurchaseOrder {
       'partyName': partyName,
       'itemId': itemId,
       'itemName': itemName,
+      'category': category,
+      'brand': brand,
       'quantity': quantity,
       'unitCostPrice': unitCostPrice,
       'totalAmount': totalAmount,
       'purchaseDate': Timestamp.fromDate(purchaseDate),
+      'sellingPrice': sellingPrice,
+      'taxPercentage': taxPercentage,
+      'phone': phone,
     };
   }
 }

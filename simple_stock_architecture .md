@@ -312,3 +312,16 @@ Any AI agent interacting with this codebase **must strictly follow these guideli
 
 5. **Immutability**:
    - BLoC/Cubit states must extend `Equatable` to ensure UI re-renders only on real state changes.
+
+## planned features 
+
+### 1. Parties Page
+-- **Goal:** getting and viewing the all parties in one page.
+-- **Affected Components:**  `lib/features/inventory/domain/usecase/get_parties.dart`.
+
+## 2. Show Parties Transactions and balance
+-- **Goal:** getting and viewing the all parties balance transactions in one page where each transaction should show the amount,
+the traded item, the date and all related data.
+-- **Affected Components:** `lib/features/inventory/domain/party.dart`, `lib/features/inventory/data/data_source`,
+and  `lib/features/inventory/presentation/pages/parties_page.dart`
+

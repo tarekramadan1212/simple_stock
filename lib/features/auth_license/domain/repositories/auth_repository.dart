@@ -4,6 +4,8 @@ import '../entities/license_info.dart';
 import '../entities/shop_profile.dart';
 
 abstract class AuthRepository {
+
+  String get currentUserId;
   Future<Either<Failure, LicenseInfo>> validateLicense(String licenseKey);
   Future<Either<Failure, ShopProfile>> saveShopProfile({
     required ShopProfile profile,

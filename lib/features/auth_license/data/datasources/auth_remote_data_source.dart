@@ -5,6 +5,7 @@ import '../models/license_info_model.dart';
 import '../models/shop_profile_model.dart';
 
 abstract class AuthRemoteDataSource {
+  String get currentUserId;
   Future<LicenseInfoModel> validateLicense(String licenseKey);
   Future<ShopProfileModel> saveShopProfile(ShopProfileModel profileModel, String password);
   Future<ShopProfileModel> loginWithEmailPassword(String email, String password);
@@ -151,4 +152,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       throw ServerException(e.toString());
     }
   }
+
+  @override
+  String get currentUserId => firebaseAuth.currentUser?.uid??'';
 }

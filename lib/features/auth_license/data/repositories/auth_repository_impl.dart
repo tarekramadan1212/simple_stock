@@ -30,7 +30,8 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Either<Failure, ShopProfile>> saveShopProfile({
     required ShopProfile profile,
     required String password,
-  }) async {
+  }) async
+  {
     try {
       final model = ShopProfileModel(
         tenantId: profile.tenantId,
@@ -58,7 +59,8 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Either<Failure, ShopProfile>> loginWithEmailPassword({
     required String email,
     required String password,
-  }) async {
+  }) async
+  {
     try {
       final result = await remoteDataSource.loginWithEmailPassword(email, password);
       return Right(result);
@@ -75,7 +77,7 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Either<Failure, ShopProfile?>> getActiveSession() async {
     try {
       final ShopProfile? profile = await remoteDataSource.getCurrentShopProfile();
-      return Right<Failure, ShopProfile?>(profile);
+      return Right(profile);
     } on AuthException catch (e) {
       return Left(AuthFailure(e.message));
     } on ServerException catch (e) {
@@ -84,4 +86,7 @@ class AuthRepositoryImpl implements AuthRepository {
       return Left(ServerFailure(e.toString()));
     }
   }
+
+  @override
+  String get currentUserId => remoteDataSource.currentUserId;
 }

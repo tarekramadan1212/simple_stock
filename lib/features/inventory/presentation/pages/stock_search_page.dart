@@ -1,8 +1,8 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../shared/state_management/bloc_status.dart';
 import '../../domain/entities/stock_item.dart';
 import '../bloc/inventory_cubit.dart';
 import '../bloc/inventory_state.dart';
@@ -19,12 +19,10 @@ class StockSearchPage extends StatefulWidget {
 
 class _StockSearchPageState extends State<StockSearchPage> {
   final TextEditingController _searchController = TextEditingController();
-  late String _activeTenantId;
 
   @override
   void initState() {
     super.initState();
-    _activeTenantId = widget.tenantId ?? FirebaseAuth.instance.currentUser?.uid ?? '';
     _loadItems();
   }
 
@@ -35,16 +33,16 @@ class _StockSearchPageState extends State<StockSearchPage> {
   }
 
   void _loadItems() {
-    if (_activeTenantId.isNotEmpty) {
       context.read<InventoryCubit>().fetchStockItems(
-            _activeTenantId,
             query: _searchController.text,
           );
-    }
   }
 
-  void _showAddOrEditItemDialog([StockItem? item]) {
+  void _showAddOrEditItemDialog([StockItem? item])
+  {
     final nameController = TextEditingController(text: item?.name ?? '');
+    final categoryController = TextEditingController(text: item?.category ?? 'None');
+    final brandController = TextEditingController(text: item?.brand ?? 'None');
     final costPriceController = TextEditingController(
       text: item != null ? item.costPrice.toStringAsFixed(2) : '',
     );
@@ -74,6 +72,7 @@ class _StockSearchPageState extends State<StockSearchPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextFormField(
+                    textInputAction: TextInputAction.next,
                     controller: nameController,
                     decoration: const InputDecoration(
                       labelText: 'Item Name',
@@ -82,8 +81,32 @@ class _StockSearchPageState extends State<StockSearchPage> {
                     validator: (v) => v == null || v.trim().isEmpty ? 'Enter item name' : null,
                   ),
                   const SizedBox(height: 12),
+
+                  TextFormField(
+                    controller: brandController,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'Company - Brand',
+                      prefixIcon: Icon(Icons.branding_watermark_outlined),
+                    ),
+                    validator: (v) => v == null || v.trim().isEmpty ? 'Enter item Brand' : null,
+                  ),
+                  const SizedBox(height: 12),
+
+                  TextFormField(
+                    controller: categoryController,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'Category',
+                      prefixIcon: Icon(Icons.category_outlined),
+                    ),
+                    validator: (v) => v == null || v.trim().isEmpty ? 'Enter item category' : null,
+                  ),
+                  const SizedBox(height: 12),
+
                   TextFormField(
                     controller: costPriceController,
+                    textInputAction: TextInputAction.next,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(
                       labelText: 'Cost Price (\$)',
@@ -97,8 +120,10 @@ class _StockSearchPageState extends State<StockSearchPage> {
                     },
                   ),
                   const SizedBox(height: 12),
+
                   TextFormField(
                     controller: sellingPriceController,
+                    textInputAction: TextInputAction.next,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(
                       labelText: 'Selling Price (\$)',
@@ -112,8 +137,10 @@ class _StockSearchPageState extends State<StockSearchPage> {
                     },
                   ),
                   const SizedBox(height: 12),
+
                   TextFormField(
                     controller: taxPercentageController,
+                    textInputAction: TextInputAction.next,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(
                       labelText: 'Tax Percentage (%)',
@@ -127,6 +154,7 @@ class _StockSearchPageState extends State<StockSearchPage> {
                     },
                   ),
                   const SizedBox(height: 12),
+
                   TextFormField(
                     controller: quantityController,
                     keyboardType: TextInputType.number,
@@ -156,6 +184,8 @@ class _StockSearchPageState extends State<StockSearchPage> {
                   final newItem = StockItem(
                     id: item?.id ?? '',
                     name: nameController.text.trim(),
+                    category: categoryController.text.trim(),
+                    brand: brandController.text.trim(),
                     costPrice: double.parse(costPriceController.text),
                     sellingPrice: double.parse(sellingPriceController.text),
                     quantity: int.parse(quantityController.text),
@@ -163,7 +193,7 @@ class _StockSearchPageState extends State<StockSearchPage> {
                     updatedAt: DateTime.now(),
                   );
                   Navigator.pop(dialogContext);
-                  context.read<InventoryCubit>().saveStockItem(_activeTenantId, newItem);
+                  context.read<InventoryCubit>().saveStockItem(newItem);
                 }
               },
               child: const Text('Save Item'),
@@ -189,7 +219,7 @@ class _StockSearchPageState extends State<StockSearchPage> {
               final res = await Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => PurchaseEntryPage(tenantId: _activeTenantId),
+                  builder: (context) => PurchaseEntryPage(),
                 ),
               );
               if (res == true) {
@@ -206,9 +236,9 @@ class _StockSearchPageState extends State<StockSearchPage> {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
-      body: BlocConsumer<InventoryCubit, InventoryState>(
+      body: BlocConsumer<InventoryCubit, InventoryCubitState>(
         listener: (context, state) {
-          if (state is StockItemSavedSuccess) {
+          if (state.saveStockItemStatus == BlocStatus.success) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.message),
@@ -216,7 +246,7 @@ class _StockSearchPageState extends State<StockSearchPage> {
               ),
             );
             _loadItems();
-          } else if (state is InventoryError) {
+          } else if (state.anyHasError) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.message),
@@ -277,15 +307,15 @@ class _StockSearchPageState extends State<StockSearchPage> {
 
   Widget _buildContent(
     BuildContext context,
-    InventoryState state,
+    InventoryCubitState state,
     NumberFormat currencyFormatter,
   ) {
-    if (state is InventoryLoading && _searchController.text.isEmpty) {
+    if (state.getStockItemsStatus == BlocStatus.loading && _searchController.text.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (state is StockItemsLoaded) {
-      final items = state.items;
+    if (state.getStockItemsStatus == BlocStatus.success) {
+      final items = state.stockItems;
 
       if (items.isEmpty) {
         return Center(
@@ -459,7 +489,6 @@ class _StockSearchPageState extends State<StockSearchPage> {
                                   context,
                                   MaterialPageRoute(
                                     builder: (context) => PurchaseEntryPage(
-                                      tenantId: _activeTenantId,
                                       preselectedItemName: item.name,
                                       preselectedItemId: item.id,
                                       unitCostPrice: item.costPrice,
@@ -490,10 +519,13 @@ class _StockSearchPageState extends State<StockSearchPage> {
     }
 
     return Center(
-      child: ElevatedButton.icon(
-        onPressed: _loadItems,
-        icon: const Icon(Icons.refresh),
-        label: const Text('Load Stock Items'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12.0),
+        child: ElevatedButton.icon(
+          onPressed: _loadItems,
+          icon: const Icon(Icons.refresh),
+          label: const Text('Load Stock Items'),
+        ),
       ),
     );
   }

@@ -1,8 +1,8 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../shared/state_management/bloc_status.dart';
 import '../../../auth_license/domain/entities/shop_profile.dart';
 import '../../../auth_license/presentation/bloc/auth_bloc.dart';
 import '../../../auth_license/presentation/bloc/auth_state.dart';
@@ -35,7 +35,6 @@ class _CreateInvoicePageState extends State<CreateInvoicePage> {
   final _customerPhoneController = TextEditingController();
   final _partyTaxIdController = TextEditingController();
 
-  late String _activeTenantId;
   late ShopProfile _shopProfile;
 
   String _selectedCountryCode = '+973';
@@ -46,7 +45,6 @@ class _CreateInvoicePageState extends State<CreateInvoicePage> {
   @override
   void initState() {
     super.initState();
-    _activeTenantId = widget.tenantId ?? FirebaseAuth.instance.currentUser?.uid ?? '';
     _fetchStockData();
   }
 
@@ -59,9 +57,7 @@ class _CreateInvoicePageState extends State<CreateInvoicePage> {
   }
 
   void _fetchStockData() {
-    if (_activeTenantId.isNotEmpty) {
-      context.read<InventoryCubit>().fetchStockItems(_activeTenantId);
-    }
+      context.read<InventoryCubit>().fetchStockItems();
   }
 
   double get _subtotal => _invoiceItems.fold(0.0, (sum, item) => sum + item.itemSubtotal);
@@ -126,7 +122,6 @@ class _CreateInvoicePageState extends State<CreateInvoicePage> {
       );
 
       context.read<InvoiceCubit>().submitAndShareInvoice(
-        tenantId: _activeTenantId,
         invoice: invoice,
         shopProfile: _shopProfile,
         launchWhatsApp: shareWhatsApp,
@@ -147,11 +142,11 @@ class _CreateInvoicePageState extends State<CreateInvoicePage> {
       ),
       body: MultiBlocListener(
         listeners: [
-          BlocListener<InventoryCubit, InventoryState>(
+          BlocListener<InventoryCubit, InventoryCubitState>(
             listener: (context, state) {
-              if (state is StockItemsLoaded) {
+              if (state.getStockItemsStatus == BlocStatus.success) {
                 setState(() {
-                  _availableStock = state.items;
+                  _availableStock = state.stockItems;
                 });
               }
             },

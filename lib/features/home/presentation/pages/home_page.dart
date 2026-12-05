@@ -8,6 +8,7 @@ import '../../../auth_license/presentation/bloc/auth_state.dart';
 import '../../../auth_license/presentation/pages/login_page.dart';
 import '../../../inventory/presentation/pages/purchase_entry_page.dart';
 import '../../../inventory/presentation/pages/stock_search_page.dart';
+import '../../../inventory/presentation/pages/parties_page.dart';
 import '../../../invoicing/presentation/pages/create_invoice_page.dart';
 import '../../../profile_reports/presentation/pages/shop_profile_reports_page.dart';
 
@@ -204,9 +205,22 @@ class HomePage extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => PurchaseEntryPage(
-                              tenantId: activeTenantId,
-                            ),
+                            builder: (context) => PurchaseEntryPage(),
+                          ),
+                        );
+                      },
+                    ),
+                    _buildDashboardTile(
+                      context,
+                      title: 'Parties',
+                      subtitle: 'Manage suppliers & customers',
+                      icon: Icons.people_outline,
+                      color: const Color(0xFF8F5E15),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => PartiesPage(),
                           ),
                         );
                       },

@@ -5,6 +5,8 @@ class StockItemModel extends StockItem {
   const StockItemModel({
     required super.id,
     required super.name,
+    required super.category,
+    required super.brand,
     required super.costPrice,
     required super.sellingPrice,
     required super.quantity,
@@ -25,6 +27,8 @@ class StockItemModel extends StockItem {
     return StockItemModel(
       id: docId ?? json['id'] as String? ?? '',
       name: json['name'] as String? ?? '',
+      category: json['category'] as String? ?? 'None',
+      brand: json['brand'] as String? ?? 'None',
       costPrice: (json['costPrice'] as num?)?.toDouble() ?? 0.0,
       sellingPrice: (json['sellingPrice'] as num?)?.toDouble() ?? 0.0,
       quantity: (json['quantity'] as num?)?.toInt() ?? 0,
@@ -37,6 +41,8 @@ class StockItemModel extends StockItem {
     return StockItemModel(
       id: entity.id,
       name: entity.name,
+      category: entity.category,
+      brand: entity.brand,
       costPrice: entity.costPrice,
       sellingPrice: entity.sellingPrice,
       quantity: entity.quantity,
@@ -49,6 +55,8 @@ class StockItemModel extends StockItem {
     return {
       'id': id,
       'name': name,
+      'category': category,
+      'brand': brand,
       'costPrice': costPrice,
       'sellingPrice': sellingPrice,
       'quantity': quantity,
