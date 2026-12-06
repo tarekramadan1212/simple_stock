@@ -53,9 +53,13 @@ class CustomerInfoSection extends StatelessWidget {
               controller: phoneController,
               keyboardType: TextInputType.phone,
               textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
+              initialCountryCode: 'BH',
+              onCountryChanged: (country) {
+                onCountryCodeChanged('+${country.dialCode}');
+              },
+              decoration: const InputDecoration(
                 labelText: 'Customer Phone Number (for WhatsApp)',
-                prefixIcon: const Icon(Icons.phone),
+                prefixIcon: Icon(Icons.phone),
                 hintText: 'e.g. 36000000',
                 helperText: 'Select country code and enter phone number',
               ),
@@ -66,8 +70,6 @@ class CustomerInfoSection extends StatelessWidget {
                 return null;
               },
             ),
-
-            //TODO: make Bahrain Code Default.
 
             const SizedBox(height: 12),
             SwitchListTile(

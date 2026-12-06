@@ -1,17 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/state_management/bloc_status.dart';
-import '../../domain/entities/stock_item.dart';
 import '../bloc/inventory_cubit.dart';
 import '../bloc/inventory_state.dart';
+import '../components/show_add_or_edit_item_dialog.dart';
 import 'purchase_entry_page.dart';
 
 class StockSearchPage extends StatefulWidget {
-  final String? tenantId;
 
-  const StockSearchPage({super.key, this.tenantId});
+  const StockSearchPage({super.key});
 
   @override
   State<StockSearchPage> createState() => _StockSearchPageState();
@@ -19,11 +20,22 @@ class StockSearchPage extends StatefulWidget {
 
 class _StockSearchPageState extends State<StockSearchPage> {
   final TextEditingController _searchController = TextEditingController();
+  static final _currencyFormatter = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
 
   @override
   void initState() {
     super.initState();
     _loadItems();
+  }
+  Timer? _debounce;
+  void _onSearchChanged(String value) {
+    // Cancel any pending search from previous keystrokes
+    _debounce?.cancel();
+
+    // Schedule a new search only if the user pauses for 350ms
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      _loadItems();
+    });
   }
 
   @override
@@ -32,181 +44,15 @@ class _StockSearchPageState extends State<StockSearchPage> {
     super.dispose();
   }
 
-  void _loadItems() {
+  Future<void> _loadItems() async {
       context.read<InventoryCubit>().fetchStockItems(
             query: _searchController.text,
           );
   }
 
-  void _showAddOrEditItemDialog([StockItem? item])
-  {
-    final nameController = TextEditingController(text: item?.name ?? '');
-    final categoryController = TextEditingController(text: item?.category ?? 'None');
-    final brandController = TextEditingController(text: item?.brand ?? 'None');
-    final costPriceController = TextEditingController(
-      text: item != null ? item.costPrice.toStringAsFixed(2) : '',
-    );
-    final sellingPriceController = TextEditingController(
-      text: item != null ? item.sellingPrice.toStringAsFixed(2) : '',
-    );
-    final quantityController = TextEditingController(
-      text: item != null ? item.quantity.toString() : '0',
-    );
-    final taxPercentageController = TextEditingController(
-      text: item != null ? item.taxPercentage.toStringAsFixed(1) : '10.0',
-    );
-    final formKey = GlobalKey<FormState>();
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: Text(item == null ? 'Add New Stock Item' : 'Edit Stock Item'),
-          content: Form(
-            key: formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextFormField(
-                    textInputAction: TextInputAction.next,
-                    controller: nameController,
-                    decoration: const InputDecoration(
-                      labelText: 'Item Name',
-                      prefixIcon: Icon(Icons.inventory_2_outlined),
-                    ),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Enter item name' : null,
-                  ),
-                  const SizedBox(height: 12),
-
-                  TextFormField(
-                    controller: brandController,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'Company - Brand',
-                      prefixIcon: Icon(Icons.branding_watermark_outlined),
-                    ),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Enter item Brand' : null,
-                  ),
-                  const SizedBox(height: 12),
-
-                  TextFormField(
-                    controller: categoryController,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'Category',
-                      prefixIcon: Icon(Icons.category_outlined),
-                    ),
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Enter item category' : null,
-                  ),
-                  const SizedBox(height: 12),
-
-                  TextFormField(
-                    controller: costPriceController,
-                    textInputAction: TextInputAction.next,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      labelText: 'Cost Price (\$)',
-                      prefixIcon: Icon(Icons.attach_money),
-                    ),
-                    validator: (v) {
-                      if (v == null || double.tryParse(v) == null) {
-                        return 'Enter valid cost price';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 12),
-
-                  TextFormField(
-                    controller: sellingPriceController,
-                    textInputAction: TextInputAction.next,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      labelText: 'Selling Price (\$)',
-                      prefixIcon: Icon(Icons.sell_outlined),
-                    ),
-                    validator: (v) {
-                      if (v == null || double.tryParse(v) == null) {
-                        return 'Enter valid selling price';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 12),
-
-                  TextFormField(
-                    controller: taxPercentageController,
-                    textInputAction: TextInputAction.next,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      labelText: 'Tax Percentage (%)',
-                      prefixIcon: Icon(Icons.percent_outlined),
-                    ),
-                    validator: (v) {
-                      if (v == null || double.tryParse(v) == null || double.parse(v) < 0) {
-                        return 'Enter valid tax percentage';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 12),
-
-                  TextFormField(
-                    controller: quantityController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Quantity',
-                      prefixIcon: Icon(Icons.format_list_numbered),
-                    ),
-                    validator: (v) {
-                      if (v == null || int.tryParse(v) == null) {
-                        return 'Enter valid quantity';
-                      }
-                      return null;
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (formKey.currentState?.validate() ?? false) {
-                  final newItem = StockItem(
-                    id: item?.id ?? '',
-                    name: nameController.text.trim(),
-                    category: categoryController.text.trim(),
-                    brand: brandController.text.trim(),
-                    costPrice: double.parse(costPriceController.text),
-                    sellingPrice: double.parse(sellingPriceController.text),
-                    quantity: int.parse(quantityController.text),
-                    taxPercentage: double.parse(taxPercentageController.text),
-                    updatedAt: DateTime.now(),
-                  );
-                  Navigator.pop(dialogContext);
-                  context.read<InventoryCubit>().saveStockItem(newItem);
-                }
-              },
-              child: const Text('Save Item'),
-            ),
-          ],
-        );
-      },
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
-    final currencyFormatter = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
 
     return Scaffold(
       appBar: AppBar(
@@ -230,7 +76,7 @@ class _StockSearchPageState extends State<StockSearchPage> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddOrEditItemDialog(),
+        onPressed: () => showAddOrEditItemDialog(context: context),
         icon: const Icon(Icons.add),
         label: const Text('New Item'),
         backgroundColor: AppColors.primary,
@@ -263,19 +109,24 @@ class _StockSearchPageState extends State<StockSearchPage> {
                 padding: const EdgeInsets.all(16.0),
                 child: TextField(
                   controller: _searchController,
-                  onChanged: (val) => _loadItems(),
+                  onChanged: (val) => _onSearchChanged(val),
                   decoration: InputDecoration(
                     hintText: 'Search stock items by name...',
                     prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              _searchController.clear();
-                              _loadItems();
-                            },
-                          )
-                        : null,
+                    suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _searchController,
+                      builder: (context, value, _) {
+                        if (value.text.isEmpty) return const SizedBox.shrink();
+                        return IconButton(
+                          icon: const Icon(Icons.clear),
+                          onPressed: () {
+                            _debounce?.cancel(); // Cancel any pending search
+                            _searchController.clear();
+                            _loadItems(); // Reload full list immediately
+                          },
+                        );
+                      },
+                    ),
                     filled: true,
                     fillColor: Colors.white,
                     contentPadding: const EdgeInsets.symmetric(
@@ -296,7 +147,7 @@ class _StockSearchPageState extends State<StockSearchPage> {
 
               // Content Area
               Expanded(
-                child: _buildContent(context, state, currencyFormatter),
+                child: _buildContent(context, state, _currencyFormatter),
               ),
             ],
           );
@@ -306,12 +157,48 @@ class _StockSearchPageState extends State<StockSearchPage> {
   }
 
   Widget _buildContent(
-    BuildContext context,
-    InventoryCubitState state,
-    NumberFormat currencyFormatter,
-  ) {
-    if (state.getStockItemsStatus == BlocStatus.loading && _searchController.text.isEmpty) {
+      BuildContext context,
+      InventoryCubitState state,
+      NumberFormat currencyFormatter,
+      ) {
+    if (state.getStockItemsStatus == BlocStatus.loading &&
+        _searchController.text.isEmpty) {
       return const Center(child: CircularProgressIndicator());
+    }
+
+    // FIX 2: Explicit failure state with error message & retry button
+    if (state.getStockItemsStatus == BlocStatus.error) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.error_outline,
+                size: 56,
+                color: AppColors.error,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                state.message.isNotEmpty
+                    ? state.message
+                    : 'Failed to load stock items.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                onPressed: _loadItems,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Try Again'),
+              ),
+            ],
+          ),
+        ),
+      );
     }
 
     if (state.getStockItemsStatus == BlocStatus.success) {
@@ -332,18 +219,16 @@ class _StockSearchPageState extends State<StockSearchPage> {
                 _searchController.text.isNotEmpty
                     ? 'No items found matching "${_searchController.text}"'
                     : 'No stock items added yet.',
+                textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
+                  color: AppColors.textSecondary,
+                ),
               ),
               const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 11.0),
-                child: ElevatedButton.icon(
-                  onPressed: () => _showAddOrEditItemDialog(),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add First Item'),
-                ),
+              ElevatedButton.icon(
+                onPressed: () => showAddOrEditItemDialog(context: context),
+                icon: const Icon(Icons.add),
+                label: const Text('Add First Item'),
               ),
             ],
           ),
@@ -351,7 +236,7 @@ class _StockSearchPageState extends State<StockSearchPage> {
       }
 
       return RefreshIndicator(
-        onRefresh: () async => _loadItems(),
+        onRefresh: _loadItems,
         child: ListView.builder(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
           itemCount: items.length,
@@ -375,11 +260,15 @@ class _StockSearchPageState extends State<StockSearchPage> {
                         Expanded(
                           child: Text(
                             item.name,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(fontWeight: FontWeight.bold),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,
@@ -391,7 +280,8 @@ class _StockSearchPageState extends State<StockSearchPage> {
                                 : AppColors.accent.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: isLowStock ? AppColors.error : AppColors.accent,
+                              color:
+                              isLowStock ? AppColors.error : AppColors.accent,
                             ),
                           ),
                           child: Row(
@@ -402,7 +292,9 @@ class _StockSearchPageState extends State<StockSearchPage> {
                                     ? Icons.warning_amber_rounded
                                     : Icons.check_circle_outline,
                                 size: 14,
-                                color: isLowStock ? AppColors.error : AppColors.accent,
+                                color: isLowStock
+                                    ? AppColors.error
+                                    : AppColors.accent,
                               ),
                               const SizedBox(width: 4),
                               Text(
@@ -410,7 +302,9 @@ class _StockSearchPageState extends State<StockSearchPage> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
-                                  color: isLowStock ? AppColors.error : AppColors.accent,
+                                  color: isLowStock
+                                      ? AppColors.error
+                                      : AppColors.accent,
                                 ),
                               ),
                             ],
@@ -419,70 +313,52 @@ class _StockSearchPageState extends State<StockSearchPage> {
                       ],
                     ),
                     const Divider(height: 20),
+
+                    // FIX 1: Overflow-safe bottom row
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Cost Price',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: _MetricColumn(
+                                  label: 'Cost Price',
+                                  value: _currencyFormatter.format(item.costPrice),
+                                  valueColor: AppColors.textPrimary,
+                                ),
                               ),
-                            ),
-                            Text(
-                              currencyFormatter.format(item.costPrice),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: _MetricColumn(
+                                  label: 'Selling Price',
+                                  value:
+                                  _currencyFormatter.format(item.sellingPrice),
+                                  valueColor: AppColors.primary,
+                                  isBold: true,
+                                ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: _MetricColumn(
+                                  label: 'Tax Rate',
+                                  value:
+                                  '${item.taxPercentage.toStringAsFixed(1)}%',
+                                  valueColor: AppColors.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Selling Price',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            Text(
-                              currencyFormatter.format(item.sellingPrice),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Tax Rate',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            Text(
-                              '${item.taxPercentage.toStringAsFixed(1)}%',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
+                        const SizedBox(width: 4),
                         Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.shopping_bag_outlined, color: AppColors.accent),
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(
+                                Icons.shopping_bag_outlined,
+                                color: AppColors.accent,
+                              ),
                               tooltip: 'Record Purchase',
                               onPressed: () async {
                                 final res = await Navigator.push(
@@ -501,9 +377,13 @@ class _StockSearchPageState extends State<StockSearchPage> {
                               },
                             ),
                             IconButton(
-                              icon: const Icon(Icons.edit_outlined, color: AppColors.primary),
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(
+                                Icons.edit_outlined,
+                                color: AppColors.primary,
+                              ),
                               tooltip: 'Edit Item',
-                              onPressed: () => _showAddOrEditItemDialog(item),
+                              onPressed: () => showAddOrEditItemDialog(item: item, context: context),
                             ),
                           ],
                         ),
@@ -529,4 +409,48 @@ class _StockSearchPageState extends State<StockSearchPage> {
       ),
     );
   }
+ }
+
+
+class _MetricColumn extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color valueColor;
+  final bool isBold;
+
+  const _MetricColumn({
+    required this.label,
+    required this.value,
+    required this.valueColor,
+    this.isBold = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 12,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
+            color: valueColor,
+          ),
+        ),
+      ],
+    );
+  }
 }
+

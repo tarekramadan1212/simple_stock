@@ -189,9 +189,7 @@ class HomePage extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => StockSearchPage(
-                              tenantId: activeTenantId,
-                            ),
+                            builder: (context) => StockSearchPage(),
                           ),
                         );
                       },
